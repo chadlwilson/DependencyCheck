@@ -71,11 +71,12 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PRIVATE_KEY_PASSWORD }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: >
-          ./mvnw -V 
-          clean verify -PFullIntegrationTesting
+          ./mvnw -V
+          clean ${{ steps.install-gpg-key.outcome == 'success' && 'deploy' || 'verify' }}
+          ${{ matrix.jdk_test_version == matrix.jdk_default_version && 'site -Prelease' || '' }}
+          ${{ steps.install-gpg-key.outcome != 'success' && '-Dgpg.skip' || '' }}
+          -PFullIntegrationTesting
           -Dtoolchain.jdk.test.version=${{ matrix.jdk_test_version }} -Dtoolchain.jdk.test.home="$JAVA_HOME_${{ matrix.jdk_test_version }}_X64"
-          ${{ matrix.jdk_test_version == matrix.jdk_default_version && 'source:jar javadoc:jar site' || '' }}
-          ${{ steps.install-gpg-key.outcome == 'success' && '-Prelease gpg:sign deploy' || '' }} 
           --no-transfer-progress --batch-mode -Dstyle.color=always
       - name: SARIF Multitool
         uses: microsoft/sarif-actions@ce70f6d66a3d4ee21c01574d94981a5f4b8b62f6 # v0.3
